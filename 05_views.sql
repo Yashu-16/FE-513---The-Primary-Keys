@@ -1,15 +1,12 @@
-/* ===========================================================================
-   05_views.sql  - analysis views 
-   =========================================================================== */
+-- 05_views.sql: sector analysis views
+-- Sectors are equal-weighted portfolios of their 5 stocks; 252 trading days a year.
 
 DROP VIEW IF EXISTS v_event_sector_performance, v_sector_risk_return, v_stock_risk_return,
                     v_sector_max_drawdown, v_sector_drawdown, v_sector_volatility_yearly,
                     v_sector_volatility, v_sector_cumulative, v_monthly_sector_returns,
                     v_sector_daily_returns CASCADE;
 
--- ---------------------------------------------------------------------------
 -- 1. Equal-weighted sector return per day
--- ---------------------------------------------------------------------------
 CREATE VIEW v_sector_daily_returns AS
 SELECT sector,
        trade_date,
@@ -19,9 +16,7 @@ SELECT sector,
 FROM   daily_returns
 GROUP  BY sector, trade_date;
 
--- ---------------------------------------------------------------------------
 -- 2. Growth of $1 per sector (running product via running SUM of logs)
--- ---------------------------------------------------------------------------
 CREATE VIEW v_sector_cumulative AS
 SELECT sector,
        trade_date,
@@ -31,9 +26,7 @@ SELECT sector,
           ) AS growth_of_1
 FROM   v_sector_daily_returns;
 
--- ---------------------------------------------------------------------------
 -- 3. Monthly sector returns (compounded from the daily sector returns)
--- ---------------------------------------------------------------------------
 CREATE VIEW v_monthly_sector_returns AS
 SELECT sector,
        DATE_TRUNC('month', trade_date)::DATE     AS month_start,
@@ -42,9 +35,7 @@ SELECT sector,
 FROM   v_sector_daily_returns
 GROUP  BY sector, DATE_TRUNC('month', trade_date);
 
--- ---------------------------------------------------------------------------
 -- 4. Sector volatility - whole period and per calendar year
--- ---------------------------------------------------------------------------
 CREATE VIEW v_sector_volatility AS
 SELECT sector,
        COUNT(*)                                          AS n_days,
@@ -64,9 +55,7 @@ SELECT sector,
 FROM   v_sector_daily_returns
 GROUP  BY sector, EXTRACT(YEAR FROM trade_date);
 
--- ---------------------------------------------------------------------------
 -- 5. Drawdown series and maximum drawdown per sector
--- ---------------------------------------------------------------------------
 CREATE VIEW v_sector_drawdown AS
 SELECT sector,
        trade_date,
@@ -89,9 +78,7 @@ SELECT DISTINCT ON (sector)
 FROM   v_sector_drawdown
 ORDER  BY sector, drawdown ASC;
 
--- ---------------------------------------------------------------------------
 -- 6. Risk / return per stock (for the risk-vs-return scatter)
--- ---------------------------------------------------------------------------
 CREATE VIEW v_stock_risk_return AS
 WITH dd AS (
     SELECT ticker, MIN(drawdown) AS max_drawdown
@@ -128,9 +115,7 @@ FROM   stats s
 JOIN   companies c USING (ticker)
 JOIN   dd USING (ticker);
 
--- ---------------------------------------------------------------------------
 -- 7. Sector scorecard: return, risk, Sharpe, drawdown + ranks
--- ---------------------------------------------------------------------------
 CREATE VIEW v_sector_risk_return AS
 WITH s AS (
     SELECT sector,

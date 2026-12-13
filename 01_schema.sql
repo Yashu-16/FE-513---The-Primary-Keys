@@ -1,7 +1,7 @@
-/* ===========================================================================
-   FE 513 - Sector Performance and Risk Analysis of U.S. Stocks (2019-2025)
-   01_schema.sql
-================================================================================*/
+-- FE 513 Final Project: Sector Performance and Risk Analysis of U.S. Stocks (2019-2025)
+-- Team: The Primary Keys
+--
+-- 01_schema.sql: tables, keys, constraints and reference data
 
 DROP VIEW  IF EXISTS v_event_sector_performance, v_sector_risk_return, v_stock_risk_return,
                      v_sector_max_drawdown, v_sector_drawdown, v_sector_volatility_yearly,
@@ -11,9 +11,7 @@ DROP TABLE IF EXISTS monthly_returns, daily_returns, trading_calendar,
                      daily_prices, stg_daily_prices, market_events,
                      risk_free_rates, companies CASCADE;
 
--- ---------------------------------------------------------------------------
 -- Dimension: companies
--- ---------------------------------------------------------------------------
 CREATE TABLE companies (
     ticker        VARCHAR(10)  PRIMARY KEY,
     company_name  VARCHAR(100) NOT NULL,
@@ -23,9 +21,7 @@ CREATE TABLE companies (
     industry      VARCHAR(100)
 );
 
--- ---------------------------------------------------------------------------
--- Staging: raw CSV lands here unchanged 
--- ---------------------------------------------------------------------------
+-- Staging: raw CSV lands here unchanged
 CREATE TABLE stg_daily_prices (
     trade_date  DATE,
     ticker      VARCHAR(10),
@@ -34,12 +30,10 @@ CREATE TABLE stg_daily_prices (
     low         NUMERIC,
     close       NUMERIC,
     adj_close   NUMERIC,
-    volume      NUMERIC        
+    volume      NUMERIC
 );
 
--- ---------------------------------------------------------------------------
 -- Fact: cleaned daily prices
--- ---------------------------------------------------------------------------
 CREATE TABLE daily_prices (
     ticker      VARCHAR(10)   NOT NULL REFERENCES companies(ticker),
     trade_date  DATE          NOT NULL,
@@ -53,9 +47,7 @@ CREATE TABLE daily_prices (
     CHECK (high IS NULL OR low IS NULL OR high >= low)
 );
 
--- ---------------------------------------------------------------------------
 -- Reference: annual risk-free rate (average 3-month U.S. T-bill, % per year)
--- ---------------------------------------------------------------------------
 CREATE TABLE risk_free_rates (
     year          INT          PRIMARY KEY,
     annual_rate   NUMERIC(6,4) NOT NULL       -- decimal, e.g. 0.0206 = 2.06%
@@ -64,9 +56,7 @@ INSERT INTO risk_free_rates (year, annual_rate) VALUES
     (2019, 0.0206), (2020, 0.0035), (2021, 0.0005), (2022, 0.0202),
     (2023, 0.0507), (2024, 0.0497), (2025, 0.0407);
 
--- ---------------------------------------------------------------------------
 -- Reference: market events analysed in the project
--- ---------------------------------------------------------------------------
 CREATE TABLE market_events (
     event_id    SERIAL       PRIMARY KEY,
     event_name  VARCHAR(60)  NOT NULL UNIQUE,

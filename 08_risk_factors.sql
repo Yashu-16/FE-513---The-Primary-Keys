@@ -1,14 +1,10 @@
-/* ===========================================================================
-   08_risk_factors.sql  -  Risk factor identification
-   =========================================================================== */
+-- 08_risk_factors.sql: beta, R-squared, VaR/CVaR, downside risk and risk flags
 
 DROP VIEW IF EXISTS v_sector_risk_flags, v_sector_risk_factors, v_stock_risk_factors;
 
--- ---------------------------------------------------------------------------
--- A. Risk factors per SECTOR (equal-weighted sector portfolios)
--- ---------------------------------------------------------------------------
+-- Risk factors per sector
 CREATE VIEW v_sector_risk_factors AS
-WITH paired AS (                        
+WITH paired AS (
     SELECT s.sector, s.trade_date,
            s.sector_return AS r,
            m.sector_return AS mkt
@@ -36,9 +32,7 @@ FROM   paired p
 JOIN   var v USING (sector)
 GROUP  BY p.sector, v.var_95;
 
--- ---------------------------------------------------------------------------
--- B. Risk factors per STOCK (each stock against SPY)
--- ---------------------------------------------------------------------------
+-- Risk factors per stock (each stock against SPY)
 CREATE VIEW v_stock_risk_factors AS
 WITH paired AS (
     SELECT d.ticker, d.sector, d.trade_date,
@@ -67,9 +61,7 @@ FROM   paired p
 JOIN   var v USING (ticker)
 GROUP  BY p.ticker, p.sector, v.var_95;
 
--- ---------------------------------------------------------------------------
--- C. Risk flags per sector: which risks is each sector exposed to?
--- ---------------------------------------------------------------------------
+-- Risk flags per sector (each flag compares the sector with SPY)
 CREATE VIEW v_sector_risk_flags AS
 WITH f AS (
     SELECT rf.sector, rf.beta, rf.var_95, rf.cvar_95, rf.corr_with_spy, rf.idiosyncratic_share,
@@ -97,11 +89,7 @@ SELECT f.sector,
 FROM   f CROSS JOIN spy
 WHERE  f.sector <> 'Benchmark';
 
-
--- ===========================================================================
--- QUERIES FOR THE PRESENTATION
--- ===========================================================================
-
+-- Queries used in the presentation
 -- R1. Risk factor table by sector
 SELECT sector,
        ROUND(beta::numeric, 2)                         AS beta,
