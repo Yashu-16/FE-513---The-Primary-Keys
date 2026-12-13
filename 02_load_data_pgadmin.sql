@@ -1,8 +1,5 @@
 -- 02_load_data_pgadmin.sql: load the CSV files
---
--- After the TRUNCATE, companies.csv and daily_prices.csv are imported into
--- companies and stg_daily_prices with pgAdmin's Import/Export tool (csv, header on).
--- The two queries below check what was loaded.
+
 
 TRUNCATE companies, stg_daily_prices CASCADE;
 
