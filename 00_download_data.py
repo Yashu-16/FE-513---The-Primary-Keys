@@ -1,9 +1,5 @@
 # FE 513 Final Project - The Primary Keys
 # Downloads daily prices for 30 stocks and SPY from Yahoo Finance (2019-2025)
-# and saves companies.csv and daily_prices.csv for loading into PostgreSQL.
-# We ran this in Google Colab.
-
-# In Colab, install yfinance first with:  !pip install -q yfinance
 
 import time
 import pandas as pd
