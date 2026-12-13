@@ -1,10 +1,6 @@
-/* ===========================================================================
-   03_data_cleaning.sql  - data quality checks, cleaning, indexes
-   =========================================================================== */
+-- 03_data_cleaning.sql: data quality checks, clean insert and indexes
 
--- ===========================================================================
--- 1. DATA QUALITY REPORT on the raw data
--- ===========================================================================
+-- 1. Data quality checks on the raw data
 
 -- 1a. NULL counts per column
 SELECT COUNT(*)                                     AS total_rows,
@@ -50,9 +46,7 @@ LEFT   JOIN stg_daily_prices s
 WHERE  s.ticker IS NULL
 ORDER  BY e.ticker, e.trade_date;
 
--- ===========================================================================
--- 2. CLEAN INSERT into daily_prices
--- ===========================================================================
+-- 2. Clean insert into daily_prices
 TRUNCATE daily_prices CASCADE;
 
 INSERT INTO daily_prices (ticker, trade_date, open, high, low, close, adj_close, volume)
@@ -72,15 +66,7 @@ WHERE  s.trade_date IS NOT NULL
   AND  s.close      > 0
 ORDER  BY s.ticker, s.trade_date, s.volume DESC NULLS LAST;
 
--- Rows removed by cleaning
-SELECT (SELECT COUNT(*) FROM stg_daily_prices)                 AS raw_rows,
-       (SELECT COUNT(*) FROM daily_prices)                     AS clean_rows,
-       (SELECT COUNT(*) FROM stg_daily_prices)
-     - (SELECT COUNT(*) FROM daily_prices)                     AS rows_removed;
-
--- ===========================================================================
--- 3. TRADING CALENDAR (CTAS) + INDEXES
--- ===========================================================================
+-- 3. Trading calendar and indexes
 DROP TABLE IF EXISTS trading_calendar;
 CREATE TABLE trading_calendar AS
 SELECT trade_date,
@@ -92,7 +78,7 @@ FROM   daily_prices
 WHERE  ticker = 'SPY';
 ALTER TABLE trading_calendar ADD PRIMARY KEY (trade_date);
 
-
+-- The primary key already covers lookups by ticker; these help date and sector filters
 CREATE INDEX IF NOT EXISTS idx_daily_prices_trade_date ON daily_prices (trade_date);
 CREATE INDEX IF NOT EXISTS idx_companies_sector        ON companies (sector);
 
@@ -109,6 +95,7 @@ JOIN   companies c USING (ticker)
 GROUP  BY p.ticker, c.sector
 ORDER  BY c.sector, p.ticker;
 
+-- Summary of the cleaning step
 SELECT
   (SELECT COUNT(*) FROM stg_daily_prices)                         AS raw_rows,
   (SELECT COUNT(*) FROM daily_prices)                             AS clean_rows,

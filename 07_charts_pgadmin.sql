@@ -1,11 +1,6 @@
-/* ===========================================================================
-   07_charts_pgadmin.sql  - findings + chart-ready queries
-   =========================================================================== */
+-- 07_charts_pgadmin.sql: summary queries and chart data (run one query at a time)
 
-
-/* ---------------------------------------------------------------------------
-   F. KEY FINDINGS
-   --------------------------------------------------------------------------- */
+-- Key findings for the four research questions
 WITH s AS (SELECT * FROM v_sector_risk_return WHERE sector <> 'Benchmark'),
      spy AS (SELECT * FROM v_sector_risk_return WHERE sector = 'Benchmark'),
      ev AS (SELECT * FROM v_event_sector_performance WHERE sector <> 'Benchmark')
@@ -50,10 +45,7 @@ SELECT 4, 'Best risk-adjusted return (Sharpe ratio)',
        (SELECT 'SPY: ' || ROUND(sharpe_ratio::numeric,2) FROM spy)
 ORDER BY q;
 
-
-/* ---------------------------------------------------------------------------
-   T. SECTOR SCORECARD TABLE
-   --------------------------------------------------------------------------- */
+-- Sector scorecard
 SELECT sector,
        ROUND((total_return  * 100)::numeric, 1) AS total_return_pct,
        ROUND((annual_return * 100)::numeric, 1) AS annual_return_pct,
@@ -65,10 +57,7 @@ SELECT sector,
 FROM   v_sector_risk_return
 ORDER  BY rank_sharpe;
 
-
-/* ---------------------------------------------------------------------------
-   C1. GROWTH OF $1 BY SECTOR (month-end values)
-   --------------------------------------------------------------------------- */
+-- C1. Growth of $1 by sector (month-end values)
 WITH month_end AS (
     SELECT DISTINCT ON (sector, DATE_TRUNC('month', trade_date))
            sector, TO_CHAR(trade_date, 'YYYY-MM') AS month, growth_of_1
@@ -87,20 +76,14 @@ FROM   month_end
 GROUP  BY month
 ORDER  BY month;
 
-
-/* ---------------------------------------------------------------------------
-   C2. ANNUALISED RETURN vs VOLATILITY BY SECTOR (%)
-   --------------------------------------------------------------------------- */
+-- C2. Annualised return and volatility by sector (%)
 SELECT sector,
        ROUND((annual_return * 100)::numeric, 1) AS annual_return_pct,
        ROUND((annual_vol    * 100)::numeric, 1) AS annual_vol_pct
 FROM   v_sector_risk_return
 ORDER  BY annual_return DESC;
 
-
-/* ---------------------------------------------------------------------------
-   C3. CALENDAR-YEAR RETURN BY SECTOR (%)
-   --------------------------------------------------------------------------- */
+-- C3. Calendar-year return by sector (%)
 SELECT year::text AS year,
        ROUND(100 * MAX(annual_return) FILTER (WHERE sector = 'Technology')::numeric, 1)  AS technology,
        ROUND(100 * MAX(annual_return) FILTER (WHERE sector = 'Financials')::numeric, 1)  AS financials,
@@ -113,10 +96,7 @@ FROM   v_sector_volatility_yearly
 GROUP  BY year
 ORDER  BY year;
 
-
-/* ---------------------------------------------------------------------------
-   C4. VOLATILITY AND DRAWDOWN DEPTH BY SECTOR (%)
-   --------------------------------------------------------------------------- */
+-- C4. Volatility and drawdown depth by sector (%)
 SELECT v.sector,
        ROUND((v.annual_vol * 100)::numeric, 1)      AS annual_vol_pct,
        ROUND((-m.max_drawdown * 100)::numeric, 1)   AS max_drawdown_depth_pct
@@ -124,10 +104,7 @@ FROM   v_sector_volatility v
 JOIN   v_sector_max_drawdown m USING (sector)
 ORDER  BY v.annual_vol DESC;
 
-
-/* ---------------------------------------------------------------------------
-   C5. DRAWDOWN OVER TIME (worst point each month, %)
-   --------------------------------------------------------------------------- */
+-- C5. Drawdown over time (worst point each month, %)
 SELECT TO_CHAR(DATE_TRUNC('month', trade_date), 'YYYY-MM') AS month,
        ROUND(100 * MIN(drawdown) FILTER (WHERE sector = 'Technology')::numeric, 1)  AS technology,
        ROUND(100 * MIN(drawdown) FILTER (WHERE sector = 'Financials')::numeric, 1)  AS financials,
@@ -140,10 +117,7 @@ FROM   v_sector_drawdown
 GROUP  BY DATE_TRUNC('month', trade_date)
 ORDER  BY 1;
 
-
-/* ---------------------------------------------------------------------------
-   C6. SECTOR RETURN DURING MARKET EVENTS (%)
-   --------------------------------------------------------------------------- */
+-- C6. Sector return during market events (%)
 SELECT sector,
        ROUND(100 * MAX(period_return) FILTER (WHERE event_name = 'COVID-19 crash')::numeric, 1)             AS covid_crash,
        ROUND(100 * MAX(period_return) FILTER (WHERE event_name = 'COVID-19 recovery')::numeric, 1)          AS covid_recovery,
@@ -153,7 +127,6 @@ FROM   v_event_sector_performance
 GROUP  BY sector
 ORDER  BY CASE sector WHEN 'Benchmark' THEN 2 ELSE 1 END, sector;
 
-
 SELECT event_name, rank_in_event, sector,
        ROUND((period_return * 100)::numeric, 1) AS return_pct,
        ROUND((vs_spy        * 100)::numeric, 1) AS vs_spy_pct,
@@ -162,18 +135,12 @@ FROM   v_event_sector_performance
 WHERE  event_name IN ('COVID-19 crash', '2022 rate-hike bear market')
 ORDER  BY event_id, rank_in_event;
 
-
-/* ---------------------------------------------------------------------------
-   C7. SHARPE RATIO BY SECTOR
-   --------------------------------------------------------------------------- */
+-- C7. Sharpe ratio by sector
 SELECT sector, ROUND(sharpe_ratio::numeric, 2) AS sharpe_ratio
 FROM   v_sector_risk_return
 ORDER  BY sharpe_ratio DESC;
 
-
-/* ---------------------------------------------------------------------------
-   C8. SHARPE RATIO BY STOCK
-   --------------------------------------------------------------------------- */
+-- C8. Sharpe ratio by stock
 SELECT ticker || ' (' || sector || ')'                  AS label,
        ROUND(sharpe_ratio::numeric, 2)                  AS sharpe_ratio,
        ROUND((annual_return * 100)::numeric, 1)         AS annual_return_pct,
@@ -182,10 +149,7 @@ FROM   v_stock_risk_return
 WHERE  sector <> 'Benchmark'
 ORDER  BY sharpe_ratio DESC;
 
-
-/* ---------------------------------------------------------------------------
-   C9. CORRELATION OF DAILY SECTOR RETURNS (table - diversification)
-   --------------------------------------------------------------------------- */
+-- C9. Correlation of daily sector returns
 WITH w AS (
     SELECT trade_date,
            MAX(sector_return) FILTER (WHERE sector = 'Technology')  AS tech,

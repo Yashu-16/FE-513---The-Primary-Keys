@@ -1,13 +1,9 @@
-/* ===========================================================================
-   04_returns.sql  - daily & monthly returns (window functions + CTAS)
-   =========================================================================== */
+-- 04_returns.sql: daily and monthly returns
 
 DROP TABLE IF EXISTS monthly_returns;
 DROP TABLE IF EXISTS daily_returns CASCADE;
 
--- ---------------------------------------------------------------------------
 -- daily_returns (CTAS)
--- ---------------------------------------------------------------------------
 CREATE TABLE daily_returns AS
 WITH lagged AS (
     SELECT p.ticker,
@@ -47,10 +43,8 @@ ALTER TABLE daily_returns ADD PRIMARY KEY (ticker, trade_date);
 ALTER TABLE daily_returns ADD FOREIGN KEY (ticker) REFERENCES companies(ticker);
 CREATE INDEX idx_daily_returns_sector_date ON daily_returns (sector, trade_date);
 
--- ---------------------------------------------------------------------------
 -- monthly_returns (CTAS) - compound daily returns within each month
 -- monthly return = exp(sum of daily log returns) - 1
--- ---------------------------------------------------------------------------
 CREATE TABLE monthly_returns AS
 SELECT ticker,
        sector,
@@ -62,9 +56,7 @@ GROUP  BY ticker, sector, DATE_TRUNC('month', trade_date);
 
 ALTER TABLE monthly_returns ADD PRIMARY KEY (ticker, month_start);
 
--- ---------------------------------------------------------------------------
 -- Sanity checks
--- ---------------------------------------------------------------------------
 SELECT ticker, trade_date, ROUND(daily_return * 100, 2) AS pct_move
 FROM   daily_returns
 ORDER  BY ABS(daily_return) DESC

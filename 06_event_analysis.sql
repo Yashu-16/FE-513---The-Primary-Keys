@@ -1,19 +1,17 @@
-/* ===========================================================================
-   06_event_analysis.sql  -  sector behaviour in key market events
-   =========================================================================== */
+-- 06_event_analysis.sql: sector performance during market events
 
 DROP VIEW IF EXISTS v_event_sector_performance;
 
 CREATE VIEW v_event_sector_performance AS
-WITH in_window AS (                  
+WITH in_window AS (
     SELECT e.event_id, e.event_name, e.start_date, e.end_date,
            r.sector, r.trade_date, r.sector_return
     FROM   market_events e
     JOIN   v_sector_daily_returns r
-           ON r.trade_date >  e.start_date     
+           ON r.trade_date >  e.start_date
           AND r.trade_date <= e.end_date
 ),
-path AS (                              
+path AS (
     SELECT *,
            EXP(SUM(LN(1 + sector_return)) OVER w) AS growth
     FROM   in_window
@@ -51,9 +49,7 @@ FROM   agg a
 JOIN   agg spy
        ON spy.event_id = a.event_id AND spy.sector = 'Benchmark';
 
--- ---------------------------------------------------------------------------
 -- Q3a. How did each sector do in the COVID-19 crash?
--- ---------------------------------------------------------------------------
 SELECT sector,
        ROUND((period_return * 100)::numeric, 1) AS return_pct,
        ROUND((vs_spy        * 100)::numeric, 1) AS vs_spy_pct,
@@ -63,9 +59,7 @@ FROM   v_event_sector_performance
 WHERE  event_name = 'COVID-19 crash'
 ORDER  BY rank_in_event;
 
--- ---------------------------------------------------------------------------
 -- Q3b. ... and in the 2022 rate-hike bear market?
--- ---------------------------------------------------------------------------
 SELECT sector,
        ROUND((period_return * 100)::numeric, 1) AS return_pct,
        ROUND((vs_spy        * 100)::numeric, 1) AS vs_spy_pct,
@@ -75,9 +69,7 @@ FROM   v_event_sector_performance
 WHERE  event_name = '2022 rate-hike bear market'
 ORDER  BY rank_in_event;
 
--- ---------------------------------------------------------------------------
 -- Event x sector matrix (one column per event)
--- ---------------------------------------------------------------------------
 SELECT sector,
        ROUND((100 * MAX(period_return) FILTER (WHERE event_name = 'COVID-19 crash'))::numeric, 1)             AS covid_crash,
        ROUND((100 * MAX(period_return) FILTER (WHERE event_name = 'COVID-19 recovery'))::numeric, 1)          AS covid_recovery,
@@ -87,9 +79,7 @@ FROM   v_event_sector_performance
 GROUP  BY sector
 ORDER  BY sector;
 
--- ---------------------------------------------------------------------------
 -- Which individual stocks fell most in the COVID crash? (stock-level detail)
--- ---------------------------------------------------------------------------
 SELECT r.ticker, r.sector,
        ROUND((100 * (EXP(SUM(r.log_return)) - 1))::numeric, 1) AS crash_return_pct
 FROM   daily_returns r
